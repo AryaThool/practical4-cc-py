@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopFlask – E-Commerce Demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+  <!-- ── NAVBAR ─────────────────────────────────────────────── -->
+  <header class="navbar">
+    <a href="{{ url_for('index') }}" class="brand">🛍 ShopFlask</a>
+    <nav class="nav-links">
+      <a href="{{ url_for('index') }}" class="{{ 'active' if view == 'shop' }}">Shop</a>
+      <a href="{{ url_for('view_cart') }}" class="cart-link {{ 'active' if view == 'cart' }}">
+        Cart
+        {% if cart_count > 0 %}
+          <span class="badge">{{ cart_count }}</span>
+        {% endif %}
+      </a>
+    </nav>
+  </header>
+
+  <!-- ── FLASH MESSAGES ─────────────────────────────────────── -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="container">
+
+    <!-- ══════════════════ SHOP VIEW ══════════════════ -->
+    {% if view == 'shop' %}
+    <section>
+      <h1 class="page-title">Our Products</h1>
+      <div class="product-grid">
+        {% for product in products %}
+        <div class="product-card">
+          <img src="{{ product.image }}" alt="{{ product.name }}" class="product-img"/>
+          <div class="product-info">
+            <h2 class="product-name">{{ product.name }}</h2>
+            <p class="product-desc">{{ product.description }}</p>
+            <div class="product-footer">
+              <span class="product-price">${{ "%.2f"|format(product.price) }}</span>
+              <form method="POST" action="{{ url_for('add_to_cart', pid=product.id) }}">
+                <button type="submit" class="btn btn-primary">Add to Cart</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- ══════════════════ CART VIEW ══════════════════ -->
+    {% elif view == 'cart' %}
+    <section class="cart-section">
+      <h1 class="page-title">Your Cart</h1>
+
+      {% if not cart_items %}
+        <div class="empty-cart">
+          <p>Your cart is empty.</p>
+          <a href="{{ url_for('index') }}" class="btn btn-primary">Continue Shopping</a>
+        </div>
+      {% else %}
+
+        <!-- Cart items + update -->
+        <form method="POST" action="{{ url_for('update_cart') }}" class="cart-form">
+          <table class="cart-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Qty</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in cart_items %}
+              <tr>
+                <td class="cart-product-name">{{ item.product.name }}</td>
+                <td>${{ "%.2f"|format(item.product.price) }}</td>
+                <td>
+                  <input
+                    type="number"
+                    name="qty_{{ item.product.id }}"
+                    value="{{ item.qty }}"
+                    min="0"
+                    class="qty-input"
+                  />
+                </td>
+                <td>${{ "%.2f"|format(item.line_total) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" class="total-label">Total</td>
+                <td class="total-value">${{ "%.2f"|format(total) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <div class="cart-actions">
+            <button type="submit" class="btn btn-secondary">Update Cart</button>
+            <a href="{{ url_for('index') }}" class="btn btn-outline">Continue Shopping</a>
+          </div>
+        </form>
+
+        <!-- Checkout form -->
+        <div class="checkout-box">
+          <h2>Checkout</h2>
+          <form method="POST" action="{{ url_for('checkout') }}" class="checkout-form">
+            <div class="form-group">
+              <label for="name">Full Name</label>
+              <input type="text" id="name" name="name" placeholder="Jane Doe" required />
+            </div>
+            <div class="form-group">
+              <label for="address">Shipping Address</label>
+              <textarea id="address" name="address" rows="3" placeholder="123 Main St, City, Country" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Place Order</button>
+          </form>
+        </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; 2024 ShopFlask Demo &mdash; Deployed on Render</p>
+  </footer>
+
+</body>
+</html>
